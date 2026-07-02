@@ -820,7 +820,7 @@ else:
                     if return_last_states:
                         raise ValueError("return_last_states=True is not supported with train_with_padding mode.")
 
-                return self._train_fn(
+                out = self._train_fn(
                     query=query,
                     key=key,
                     value=value,
@@ -831,6 +831,10 @@ else:
                     m_initial=m_initial,
                     return_last_states=return_last_states,
                 )
+                if return_last_states:
+                    return out
+                else:
+                    return out, None
 
             elif "inference" in mode:
                 # inference mode always returns the last states
@@ -1433,6 +1437,9 @@ class xLSTMModel(xLSTMPreTrainedModel):
 
         if (input_ids is None) ^ (inputs_embeds is not None):
             raise ValueError("You must specify exactly one of input_ids or inputs_embeds")
+
+        if use_cache and not self.config.return_last_states:
+            use_cache = False
 
         if inputs_embeds is None:
             inputs_embeds = self.embeddings(input_ids)

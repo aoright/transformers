@@ -260,6 +260,24 @@ class xLSTMModelTest(ModelTesterMixin, GenerationTesterMixin, PipelineTesterMixi
         expected_shape = (batch_size, seq_length, config.hidden_size)
         self.assertEqual(outputs.last_hidden_state.shape, expected_shape)
 
+    def test_train_mode_with_return_last_states_false(self):
+        config = self.model_tester.get_config()
+        config.mode = "train"
+        config.return_last_states = False
+
+        for model_class in self.all_model_classes:
+            model = model_class(config)
+            model.to(torch_device)
+            model.train()
+
+            # Test with a batch size of 3 (guarantees unpacking error check)
+            input_ids = ids_tensor([3, config.chunk_size * 2], config.vocab_size)
+
+            # This forward pass should run without crashing
+            outputs = model(input_ids)
+            if hasattr(outputs, "last_hidden_state"):
+                self.assertEqual(outputs.last_hidden_state.shape, (3, config.chunk_size * 2, config.hidden_size))
+
     @unittest.skip("This model doesn't support beam search with cache, as the cache cannot be reordered")
     def test_beam_search_generate(self):
         pass
